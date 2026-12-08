@@ -11,7 +11,8 @@ function gh(args){const result=spawnSync('gh',args,{encoding:'utf8',maxBuffer:2*
  gh(['release','create',tag,'--repo',REPOSITORY,'--draft','--verify-tag','--title','MRX '+version,'--notes-file',path.join(directory,'RELEASE-NOTES.txt')]);
  try{
   gh(['release','upload',tag,'--repo',REPOSITORY,...files.map(name=>path.join(directory,name))]);
-  const remote=JSON.parse(gh(['api',`repos/${REPOSITORY}/releases/tags/${tag}`]));
+  const release=JSON.parse(gh(['release','view',tag,'--repo',REPOSITORY,'--json','databaseId']));
+  const remote=JSON.parse(gh(['api',`repos/${REPOSITORY}/releases/${release.databaseId}`]));
   for(const name of files){const asset=remote.assets.find(asset=>asset.name===name&&asset.state==='uploaded');if(!asset||asset.size!==fs.statSync(path.join(directory,name)).size)throw Error('GitHub upload incomplete: '+name);if(asset.digest){const hash=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(path.join(directory,name)))hash.update(chunk);if(asset.digest!=='sha256:'+hash.digest('hex'))throw Error('GitHub digest mismatch: '+name);}}
   gh(['release','edit',tag,'--repo',REPOSITORY,'--draft=false','--latest']);console.log(`Published https://github.com/${REPOSITORY}/releases/tag/${tag}`);
  }catch(error){console.error('Release remains a draft; incomplete artifacts were not promoted to latest.');throw error;}
