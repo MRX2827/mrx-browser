@@ -314,6 +314,7 @@ async function runAction(action) {
     case 'ytdl': openDownloads(); break;
     case 'passwords': openPasswords(); break;
     case 'import': openImport(); break;
+    case 'updates': window.mrxOpenUpdates(); break;
     case 'dial': createTab(); break;
     case 'toggle-bar':
       state.data = await nova.setData({ hideBookmarksBar: !state.data.hideBookmarksBar });
@@ -452,7 +453,7 @@ $('downloads-folder').onclick=()=>nova.ytdl.show();
 $('downloads-clear').onclick=()=>{for(const [id,d] of fileDownloads)if(d.state!=='progress')fileDownloads.delete(id);for(const [id,j] of ytdlUi.jobs)if(['done','error','canceled'].includes(j.status))ytdlUi.jobs.delete(id);renderDownloads();};
 function closeDownloads(){$('downloads-panel').classList.add('hidden');$('side-downloads').classList.remove('active');}
 async function openDownloads(){
-  for(const id of ['panel','vpn-panel','import-panel','pw-panel','ytdl-pop'])$(id).classList.add('hidden');
+  for(const id of ['panel','vpn-panel','import-panel','pw-panel','ytdl-pop','update-panel'])$(id).classList.add('hidden');
   $('downloads-panel').classList.remove('hidden');$('side-downloads').classList.add('active');
   for(const job of await nova.ytdl.list())ytdlUi.jobs.set(job.id,job);renderDownloads();
 }
@@ -502,7 +503,7 @@ function handleKey(e) {
   else if (e.altKey && e.key === 'ArrowLeft') active()?.view.goBack();
   else if (e.altKey && e.key === 'ArrowRight') active()?.view.goForward();
   else if (e.key === 'F12') active()?.view.openDevTools();
-  else if (e.key === 'Escape') { closeDownloads();closeFind(); $('menu').classList.add('hidden'); $('panel').classList.add('hidden'); $('vpn-panel').classList.add('hidden'); $('import-panel').classList.add('hidden'); $('pw-panel').classList.add('hidden'); $('autofill-pop').classList.add('hidden'); closePops(); }
+  else if (e.key === 'Escape') { $('update-panel').classList.add('hidden');closeDownloads();closeFind(); $('menu').classList.add('hidden'); $('panel').classList.add('hidden'); $('vpn-panel').classList.add('hidden'); $('import-panel').classList.add('hidden'); $('pw-panel').classList.add('hidden'); $('autofill-pop').classList.add('hidden'); closePops(); }
 }
 
 /* ---------- VPN ---------- */

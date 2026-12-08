@@ -27,6 +27,8 @@ import org.jsoup.Jsoup;
 public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
   BrowserChrome chrome;
   DownloadUi downloadUi;
+  UpdateManager updates;
+  UpdateUi updateUi;
   volatile boolean foreground;
   final Map<String, HttpURLConnection> fileConnections = new ConcurrentHashMap<>();
   final Set<String> cancelledFiles = ConcurrentHashMap.newKeySet();
@@ -85,6 +87,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
       vpn = new VpnManager(this, store);
       shield = new Shield(this, store, vpn);
       media = new MediaTools(this, vpn);
+      updates = new UpdateManager(this, store, vpn);
     } catch (Exception e) {
       new MaterialAlertDialogBuilder(this)
           .setMessage(e.toString())
@@ -134,6 +137,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
     chrome = new BrowserChrome(this);
     chrome.build();
     downloadUi = new DownloadUi(this);
+    updateUi = new UpdateUi(this, updates);
   }
 
   void newTab(String url) {
@@ -1115,7 +1119,8 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
               "Масштаб страницы",
               "Очистить cookies и кэш",
               "Голоса синтеза речи",
-              "О браузере"
+              "О браузере",
+              "Обновления MRX"
             },
             (d, i) -> {
               switch (i) {
@@ -1174,9 +1179,12 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
                     message("Откройте системные настройки синтеза речи");
                   }
                   break;
+                case 6:
+                  updateUi.open();
+                  break;
                 case 5:
                   new MaterialAlertDialogBuilder(this)
-                      .setTitle("MRX 1.5.0 для Android")
+                      .setTitle("MRX 1.6.0 для Android")
                       .setMessage(
                           "Вкладки · закладки · история\n"
                               + "Xray VPN с kill switch\n"
@@ -1273,6 +1281,7 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
     super.onStart(); foreground=true;
     if(vpn!=null)vpn.setForeground(true);
     if(media!=null)media.setForeground(true);
+    if(updates!=null)updates.setForeground(true);
     if(current!=null) { current.web.resumeTimers();current.web.onResume(); }
     if(translation!=null && translationTab==current)handler.post(tick);
   }
@@ -1282,11 +1291,14 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
     if(tts!=null){tts.shutdown();tts=null;ttsReady=false;}
     if(downloadUi!=null)downloadUi.cancelAll();
     if(media!=null)media.setForeground(false);
+    if(updates!=null)updates.setForeground(false);
     for(Tab tab:tabs){tab.web.onPause();tab.web.stopLoading();}
     if(current!=null)current.web.pauseTimers();
     if(vpn!=null)vpn.setForeground(false);
     super.onStop();
   }
+
+  @Override protected void onResume(){super.onResume();if(updates!=null)updates.onResume();}
 
   @Override
   protected void onDestroy() {
@@ -1296,6 +1308,8 @@ public class MainActivity extends androidx.appcompat.app.AppCompatActivity {
     for (Tab t : tabs) t.web.destroy();
     if (vpn != null) vpn.close();
     if (media != null) media.close();
+    if(updates!=null)updates.close();
+    if(updateUi!=null)updateUi.close();
     jobs.shutdownNow();
     super.onDestroy();
   }

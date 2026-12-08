@@ -17,6 +17,12 @@ contextBridge.exposeInMainWorld('nova', {
   onOpenTab: (cb) => ipcRenderer.on('open-tab', (_e, url) => cb(url)),
   onDownload: (cb) => ipcRenderer.on('download', (_e, d) => cb(d)),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, k) => cb(k)),
+  updates: {
+    get:()=>ipcRenderer.invoke('update:get'),check:()=>ipcRenderer.invoke('update:check'),
+    download:()=>ipcRenderer.invoke('update:download'),install:()=>ipcRenderer.invoke('update:install'),
+    dismiss:()=>ipcRenderer.invoke('update:dismiss'),cancel:()=>ipcRenderer.invoke('update:cancel'),
+    release:()=>ipcRenderer.send('update:release'),onState:cb=>ipcRenderer.on('update:state',(_e,value)=>cb(value))
+  },
   vpn: {
     get: () => ipcRenderer.invoke('vpn:get'),
     add: (text) => ipcRenderer.invoke('vpn:add', text),

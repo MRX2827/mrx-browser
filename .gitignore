@@ -13,3 +13,9 @@ android/local.properties
 **/*.apk
 **/*.dmg
 **/*.exe
+**/*RECOVERY-PRIVATE*
+**/mrx-release-keys/
+**/android-signing/
+**/ota-key-password*
+**/*.p12
+**/*.pfx

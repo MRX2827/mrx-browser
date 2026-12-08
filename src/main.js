@@ -12,10 +12,11 @@ else {
     if(fs.existsSync(path.join(folder,'nova-data.json'))) {app.setPath('userData',folder);if(process.platform==='darwin')app.setName(legacy);break;}
   }
 }
-app.whenReady().then(()=>{ if(process.platform==='darwin')app.dock?.setIcon(path.join(__dirname,'../assets/icon.png')); app.setAboutPanelOptions({applicationName:'MRX',applicationVersion:'1.5.0'}); });
+app.whenReady().then(()=>{ if(process.platform==='darwin')app.dock?.setIcon(path.join(__dirname,'../assets/icon.png')); app.setAboutPanelOptions({applicationName:'MRX',applicationVersion:app.getVersion()}); });
 const { Vpn } = require('./vpn');
 const { Shield } = require('./shield');
 const { Downloader } = require('./ytdl');
+const { Updater } = require('./updater');
 const importer = require('./import');
 const { Passwords } = require('./passwords');
 
@@ -111,6 +112,8 @@ shield.on('danger', (d) => sendAll('shield:danger', d));
 // Скачивание видео
 const downloader = new Downloader({ vpn, fetchSession: () => vpn.fetchSession() });
 downloader.on('update', (j) => sendAll('ytdl:update', j));
+const updater=new Updater({fetchSession:()=>vpn.fetchSession()});
+updater.on('state',state=>sendAll('update:state',state));
 
 // Пароли (отдельный зашифрованный файл)
 const passwords = new Passwords({ file: path.join(app.getPath('userData'), 'nova-passwords.dat') });
@@ -197,6 +200,9 @@ function createWindow() {
     });
   });
 
+  win.webContents.once('did-finish-load',()=>updater.maybeCheck());
+  win.on('minimize',()=>{if(BrowserWindow.getAllWindows().every(w=>w.isMinimized()))updater.pause();});
+  win.on('restore',()=>updater.maybeCheck());
   return win;
 }
 
@@ -305,6 +311,13 @@ if (process.argv.includes('--nova-selftest')) {
   ipcMain.on('download:cancel', (_e, id) => downloadItems.get(id)?.cancel());
   ipcMain.handle('download:open', (_e, file) => downloadedFiles.has(file) ? shell.openPath(file) : 'Файл недоступен');
 
+  ipcMain.handle('update:get',()=>updater.view());
+  ipcMain.handle('update:check',()=>updater.check(true));
+  ipcMain.handle('update:download',()=>updater.download());
+  ipcMain.handle('update:install',()=>updater.install());
+  ipcMain.handle('update:dismiss',()=>updater.dismiss());
+  ipcMain.handle('update:cancel',()=>{updater.pause();return updater.view();});
+  ipcMain.on('update:release',()=>updater.openRelease());
   ipcMain.handle('data:get', () => data);
   ipcMain.handle('data:set', (_e, patch) => {
     data = normalizeData({ ...data, ...patch });
@@ -453,7 +466,7 @@ if (process.argv.includes('--nova-selftest')) {
   });
 });
 
-app.on('before-quit', () => { for (const item of downloadItems.values()) item.cancel(); flushData(); vpn.killNow(); downloader.killAll(); shield.destroy(); stopWorkers(); });
+app.on('before-quit', () => { updater.close(); for (const item of downloadItems.values()) item.cancel(); flushData(); vpn.killNow(); downloader.killAll(); shield.destroy(); stopWorkers(); });
 app.on('window-all-closed', () => {
   app.quit(); // closing the last window exits on Mac as well as Windows
 });

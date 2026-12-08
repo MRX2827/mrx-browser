@@ -55,6 +55,10 @@
     <div id="progress"></div>
   </nav>
 
+  <section id="update-banner" class="hidden" aria-live="polite">
+    <div class="update-badge"></div><div class="update-banner-text"><strong id="update-banner-title"></strong><span id="update-banner-subtitle"></span></div>
+    <button id="update-banner-details" class="link-btn">Что нового</button><button id="update-banner-action" class="update-action">Обновить</button><button id="update-banner-dismiss" class="icon-btn small" title="Позже"></button>
+  </section>
   <div id="bookmarks-bar"></div>
 
   <div id="browser-content"><nav id="sidebar" aria-label="Боковая панель">
@@ -75,6 +79,7 @@
     <button data-action="dial">Табло</button>
     <hr />
     <button data-action="passwords">Пароли</button>
+    <button data-action="updates">Обновления MRX <span id="update-menu-dot"></span></button>
     <button data-action="import">Импорт из другого браузера</button>
     <hr />
     <button data-action="find">Найти на странице <kbd>Ctrl+F</kbd></button>
@@ -220,6 +225,14 @@
     <ul id="pw-list"></ul>
   </aside>
 
+  <aside id="update-panel" class="hidden" aria-label="Обновления MRX">
+    <div class="panel-head"><h3>Обновления MRX</h3><button id="update-close" class="icon-btn small" title="Закрыть"></button></div>
+    <div class="update-hero"><div class="update-badge"></div><h2 id="update-title">Всегда свежее</h2><p id="update-message"></p><div id="update-version"></div></div>
+    <div id="update-progress" hidden><div><i></i></div><span id="update-progress-label"></span></div>
+    <div class="update-panel-actions"><button id="update-primary" class="update-action">Проверить обновления</button><button id="update-cancel" class="link-btn" hidden>Отменить загрузку</button><button id="update-release" class="link-btn">Страница релиза</button></div>
+    <div class="update-notes"><h4>Что нового</h4><p id="update-notes"></p></div>
+    <p class="update-footnote">Загрузка идёт, пока MRX открыт. Установка начнётся после вашего нажатия.</p>
+  </aside>
   <aside id="downloads-panel" class="hidden" aria-label="Загрузки">
     <div class="panel-head"><h3>Загрузки</h3><button id="downloads-close" class="icon-btn small" title="Закрыть панель"></button></div>
     <p class="download-panel-hint">Все файлы и видео — в одном месте</p>
@@ -239,5 +252,6 @@
   <script src="icons.js"></script>
   <script src="vot-player.js"></script>
   <script src="renderer.js"></script>
+  <script src="update-ui.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "mrx-browser",
   "productName": "MRX",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "MRX — браузер с защитой, VPN и загрузками по запросу",
   "homepage": "https://github.com/YOUR_GITHUB_NAME/nova-browser",
   "main": "src/main.js",

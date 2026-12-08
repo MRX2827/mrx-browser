@@ -1,0 +1,35 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),Module=require('node:module'),http=require('node:http');
+const {verifyManifest,compareVersions,MANIFEST_URL,readLimited}=require('../src/update-core');
+const keys=crypto.generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+const bytes=Buffer.from('signed MRX artifact test');
+function payload(patch={}){const name='MRX-1.6.1-win-x64.exe';return {schema:1,repository:'MRX2827/mrx-browser',version:'1.6.1',androidVersionCode:161,notes:'Тест обновления',assets:{'win-x64':{name,url:`https://github.com/MRX2827/mrx-browser/releases/download/v1.6.1/${name}`,size:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')}},...patch};}
+function sign(value){const buffer=Buffer.from(JSON.stringify(value));return JSON.stringify({schema:1,payload:buffer.toString('base64'),signature:crypto.sign('RSA-SHA256',buffer,keys.privateKey).toString('base64')});}
+test('manifest accepts the pinned signature and rejects modification/another signing key',()=>{
+ const envelope=sign(payload());assert.equal(verifyManifest(envelope,keys.publicKey).version,'1.6.1');
+ const altered=JSON.parse(envelope);altered.payload=Buffer.from(JSON.stringify(payload({version:'9.9.9'}))).toString('base64');assert.throws(()=>verifyManifest(altered,keys.publicKey),/Подлинность/);
+ const foreign=crypto.generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});assert.throws(()=>verifyManifest(envelope,foreign.publicKey),/Подлинность/);
+});
+test('signed but malformed manifests reject wrong repository, URL, path, digest and version',()=>{
+ for(const bad of [payload({repository:'someone/else'}),payload({version:'1.6.1-beta'}),payload({androidVersionCode:0})])assert.throws(()=>verifyManifest(sign(bad),keys.publicKey));
+ for(const patch of [{url:'https://evil.example/file.exe'},{name:'../MRX.exe'},{size:-1},{sha256:'a'},{size:2.4}]){const bad=payload();Object.assign(bad.assets['win-x64'],patch);assert.throws(()=>verifyManifest(sign(bad),keys.publicKey));}
+});
+test('version comparison is numeric and prevents malformed/downgrade values',()=>{assert.equal(compareVersions('1.10.0','1.9.9'),1);assert.equal(compareVersions('1.6.0','1.6.0'),0);assert.equal(compareVersions('1.5.9','1.6.0'),-1);assert.throws(()=>compareVersions('1.6.0/../x','1.6.0'));});
+test('manifest response has a hard size limit',async()=>{await assert.rejects(readLimited(new Response('x'.repeat(262145))),/слишком большой/);});
+const original=Module._load;Module._load=function(id){if(id==='electron')return {app:{getVersion:()=> '1.6.0',getPath:()=>os.tmpdir(),isPackaged:false},BrowserWindow:{getAllWindows:()=>[]},shell:{}};return original.apply(this,arguments);};
+const {Updater}=require('../src/updater');Module._load=original;
+async function withServer(body,action){const sockets=new Set();const server=http.createServer(body);server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));});await new Promise(r=>server.listen(0,'127.0.0.1',r));const directory=fs.mkdtempSync(path.join(os.tmpdir(),'mrx-update-'));
+ const manager=new Updater({currentVersion:'1.6.0',directory,publicKey:keys.publicKey,platform:'win-x64',fetch:(url,options)=>fetch(`http://127.0.0.1:${server.address().port}/${url===MANIFEST_URL?'manifest':'file'}`,options),visible:()=>true});
+ try{await action(manager,directory);}finally{manager.close();for(const socket of sockets)socket.destroy();await new Promise(r=>server.close(r));fs.rmSync(directory,{recursive:true,force:true});}}
+test('real HTTP update transfer verifies bytes and becomes ready without installing',()=>withServer((req,res)=>{if(req.url==='/manifest')res.end(sign(payload()));else res.end(bytes);},async manager=>{await manager.check();assert.equal(manager.view().status,'available');await manager.download();assert.equal(manager.view().status,'ready');assert.deepEqual(fs.readFileSync(manager.file),bytes);fs.appendFileSync(manager.file,'tamper');await manager.install();assert.equal(manager.view().status,'error');}));
+test('artifact corruption never becomes installable',()=>withServer((req,res)=>res.end(req.url==='/manifest'?sign(payload()):Buffer.from('wrong content')),async manager=>{await manager.check();await manager.download();assert.equal(manager.view().status,'error');assert.equal(manager.file,null);}));
+test('closing/cancelling a slow transfer aborts it and removes the partial file',()=>withServer((req,res)=>{if(req.url==='/manifest'){res.end(sign(payload()));return;}res.write(bytes.subarray(0,3));const timer=setInterval(()=>res.write('a'),100);res.on('close',()=>clearInterval(timer));},async(manager,directory)=>{await manager.check();manager.on('state',state=>{if(state.status==='downloading'&&state.received)manager.pause();});await manager.download();assert.equal(manager.view().status,'available');assert.equal(fs.readdirSync(directory).some(file=>file.endsWith('.part')),false);}));
+test('same/older releases never offer a download',()=>withServer((req,res)=>res.end(sign(payload({version:'1.6.0',assets:{'win-x64':{...payload().assets['win-x64'],name:'MRX-1.6.0-win-x64.exe',url:'https://github.com/MRX2827/mrx-browser/releases/download/v1.6.0/MRX-1.6.0-win-x64.exe'}}}))),async manager=>{await manager.check();assert.equal(manager.view().status,'current');await manager.download();assert.equal(manager.file,null);}));
+const {spawn}=require('node:child_process');
+const {macReplacementScript}=(()=>{Module._load=function(id){if(id==='electron')return {app:{},BrowserWindow:{},shell:{}};return original.apply(this,arguments);};const m=require('../src/updater');Module._load=original;return m;})();
+for(const rollback of [false,true])test(`Mac replacement helper ${rollback?'rolls back a failed replacement':'waits for exit and atomically swaps the staged app'}`,async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"mrx's-updater-")),target=path.join(dir,'MRX.app'),backup=path.join(dir,'MRX.app.previous'),staged=path.join(dir,'MRX.app.update');fs.mkdirSync(target);fs.writeFileSync(path.join(target,'marker'),'old');if(!rollback){fs.mkdirSync(staged);fs.writeFileSync(path.join(staged,'marker'),'new');}
+ const old=spawn(process.execPath,['-e','setTimeout(()=>{},180)'],{stdio:'ignore'});await new Promise(r=>old.once('spawn',r));
+ const script=path.join(dir,'install.sh');fs.writeFileSync(script,macReplacementScript({pid:old.pid,target,backup,staged,opener:'/usr/bin/true'}));
+ try{const child=spawn('/bin/sh',[script],{stdio:'ignore'});const result=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});assert.equal(result,0);assert.equal(fs.readFileSync(path.join(target,'marker'),'utf8'),rollback?'old':'new');if(!rollback)assert.equal(fs.readFileSync(path.join(backup,'marker'),'utf8'),'old');}
+ finally{try{old.kill();}catch{}fs.rmSync(dir,{recursive:true,force:true});}
+});
