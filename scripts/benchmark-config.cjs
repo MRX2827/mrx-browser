@@ -1,0 +1,6 @@
+const fs=require('fs'),os=require('os'),path=require('path'),{performance}=require('perf_hooks');
+const {configStore}=require('../src/runtime');const directory=fs.mkdtempSync(path.join(os.tmpdir(),'mrx-config-bench-'));const file=path.join(directory,'shield.json');
+const cfg={adblock:true,protect:true,adsAllowed:[],updated:1796742000000};fs.writeFileSync(file,JSON.stringify(cfg));let reads=0,guard=0;
+const load=()=>{reads++;return JSON.parse(fs.readFileSync(file,'utf8'));};const old={get cfg(){return {...cfg,...load()};}},store=configStore(cfg,load,()=>{});
+const measure=fn=>{const samples=[];for(let run=0;run<5;run++){const start=performance.now();for(let i=0;i<10000;i++)guard+=fn().protect?1:0;samples.push(performance.now()-start);}return {iterationsPerSample:10000,samplesMs:samples,medianMs:samples.toSorted((a,b)=>a-b)[2]};};
+try{reads=0;const before=measure(()=>old.cfg),beforeReads=reads;reads=0;const after=measure(()=>store.get());const report={scope:'Synthetic benchmark of Shield configuration access, not overall browser/page speed',node:process.version,platform:process.platform,architecture:process.arch,before:{...before,fileReads:beforeReads},after:{...after,fileReadsDuringLoop:reads,fileReadsAtConstruction:1},guard};console.log(JSON.stringify(report,null,2));}finally{fs.rmSync(directory,{recursive:true,force:true});}

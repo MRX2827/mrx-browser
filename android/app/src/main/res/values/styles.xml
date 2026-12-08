@@ -1,0 +1,28 @@
+<resources>
+ <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
+  <item name="colorPrimary">#6553A5</item><item name="colorOnPrimary">#FFFFFF</item>
+  <item name="colorPrimaryContainer">#E9DDFF</item><item name="colorOnPrimaryContainer">#251047</item>
+  <item name="colorSecondaryContainer">#E8DEF0</item><item name="colorTertiaryContainer">#E1EBD5</item>
+  <item name="android:fontFamily">@font/roboto_flex</item><item name="fontFamily">@font/roboto_flex</item><item name="android:windowActionModeOverlay">true</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item>
+  <item name="android:windowActivityTransitions">true</item>
+  <item name="bottomSheetDialogTheme">@style/BrowserBottomSheet</item>
+ </style>
+ <style name="BrowserBottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+  <item name="bottomSheetStyle">@style/BrowserSheet</item>
+ </style>
+ <style name="BrowserSheet" parent="Widget.Material3.BottomSheet.Modal">
+  <item name="shapeAppearanceOverlay">@style/BrowserSheetShape</item>
+  <item name="android:paddingBottom">20dp</item>
+ </style>
+ <style name="BrowserSheetShape"><item name="cornerFamily">rounded</item><item name="cornerSizeTopLeft">32dp</item><item name="cornerSizeTopRight">32dp</item></style>
+<style name="AppTheme.Dark" parent="Theme.Material3.Dark.NoActionBar">
+ <item name="colorPrimary">#D0BCFF</item><item name="colorOnPrimary">#381E72</item><item name="colorPrimaryContainer">#4F378B</item><item name="colorOnPrimaryContainer">#EADDFF</item>
+ <item name="android:fontFamily">@font/roboto_flex</item><item name="fontFamily">@font/roboto_flex</item>
+ <item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item>
+ <item name="bottomSheetDialogTheme">@style/BrowserBottomSheet</item>
+</style><style name="AppTheme.Red" parent="AppTheme.Dark">
+ <item name="colorPrimary">#FF545E</item><item name="colorOnPrimary">#260307</item><item name="colorPrimaryContainer">#4B1820</item><item name="colorOnPrimaryContainer">#FFDADF</item>
+ <item name="colorSecondaryContainer">#3A2026</item><item name="colorOnSecondaryContainer">#FFDADF</item><item name="colorSurface">#100C0E</item><item name="colorOnSurface">#FCEEF0</item><item name="colorOnSurfaceVariant">#C9B3B7</item><item name="colorSurfaceContainer">#211719</item><item name="colorSurfaceContainerHigh">#2B1C20</item><item name="colorOutline">#8F6F76</item><item name="colorError">#FFB4AB</item><item name="android:windowBackground">#100C0E</item>
+</style><style name="DownloadPanelAnimation"><item name="android:windowEnterAnimation">@anim/panel_enter</item><item name="android:windowExitAnimation">@anim/panel_exit</item></style></resources>

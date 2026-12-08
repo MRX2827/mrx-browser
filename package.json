@@ -1,0 +1,141 @@
+{
+  "name": "mrx-browser",
+  "productName": "MRX",
+  "version": "1.5.0",
+  "description": "MRX — браузер с защитой, VPN и загрузками по запросу",
+  "homepage": "https://github.com/YOUR_GITHUB_NAME/nova-browser",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "prestart": "node scripts/fetch-xray.js && node scripts/fetch-ytdlp.js && node scripts/fetch-filters.js",
+    "xray": "node scripts/fetch-xray.js",
+    "ytdlp": "node scripts/fetch-ytdlp.js",
+    "filters": "node scripts/fetch-filters.js --force",
+    "dist": "node scripts/fetch-xray.js && node scripts/fetch-ytdlp.js && node scripts/fetch-filters.js && electron-builder --publish never",
+    "dist:win": "node scripts/fetch-xray.js win-x64 && node scripts/fetch-ytdlp.js win-x64 && electron-builder --win --x64 --publish never",
+    "dist:mac": "node scripts/fetch-xray.js mac-x64 mac-arm64 && node scripts/fetch-ytdlp.js mac-x64 mac-arm64 && node scripts/fetch-ffmpeg.js mac-x64 mac-arm64 && node scripts/fetch-filters.js && electron-builder --mac --publish never",
+    "dist:linux": "node scripts/fetch-xray.js linux-x64 && node scripts/fetch-ytdlp.js linux-x64 && node scripts/fetch-filters.js && electron-builder --linux --publish never",
+    "dist:all": "node scripts/fetch-xray.js win-x64 mac-x64 mac-arm64 linux-x64 && node scripts/fetch-ytdlp.js win-x64 mac-x64 mac-arm64 linux-x64 && node scripts/fetch-filters.js && electron-builder --win --mac --linux --publish never",
+    "test:vpn": "node scripts/test-vpn.js",
+    "test": "node --test tests/*.test.js",
+    "dist:mac:intel": "node scripts/fetch-xray.js mac-x64 && node scripts/fetch-ytdlp.js mac-x64 && node scripts/fetch-ffmpeg.js mac-x64 && electron-builder --mac --x64 --publish never"
+  },
+  "author": {
+    "name": "Nova",
+    "email": "nova@example.com"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^25.0.0",
+    "flag-icons": "^7.6.0",
+    "pe-library": "^2.0.3",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "app.electron.browser",
+    "productName": "MRX",
+    "copyright": "© Nova",
+    "artifactName": "MRX-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "!assets/filters/**",
+      "package.json"
+    ],
+    "icon": "assets/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/electron.ico"
+    },
+    "portable": {
+      "artifactName": "MRX-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MRX"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "extraResources": [
+        {
+          "from": "bin/ffmpeg-${os}-${arch}",
+          "to": "ffmpeg",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "category": "Network;WebBrowser",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "Nova <nova@example.com>"
+    },
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "bin/xray-${os}-${arch}",
+        "to": "xray",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "bin/ytdlp-${os}-${arch}",
+        "to": "ytdlp",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "assets/filters",
+        "to": "filters",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": false,
+    "afterPack": "./scripts/after-pack.cjs"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "adm-zip": "^0.6.1",
+    "sql.js": "^1.17.0"
+  }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Опасный сайт</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 20%, #4a1020, #16080c 70%);
+    color: #f3e6e8; display: grid; place-items: center;
+  }
+  .card { max-width: 560px; padding: 40px 36px; text-align: center; }
+  .icon {
+    width: 96px; height: 96px; margin: 0 auto 22px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(255, 70, 90, .15);
+    box-shadow: 0 0 0 10px rgba(255, 70, 90, .07);
+  }
+  h1 { font-size: 26px; margin: 0 0 12px; }
+  .reason { color: #ffb3bd; font-size: 16px; margin: 0 0 8px; }
+  .url { color: #b9a3a8; font: 13px ui-monospace, Consolas, monospace; word-break: break-all; margin: 0 0 28px; }
+  p.hint { color: #c9b5b9; font-size: 14px; line-height: 1.6; margin: 0 0 30px; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 15px; padding: 12px 22px; border-radius: 12px; cursor: pointer; border: 0;
+  }
+  .safe { background: #fff; color: #2a0a10; font-weight: 600; }
+  .risk { background: transparent; color: #c9b5b9; border: 1px solid rgba(255,255,255,.18); }
+  .risk:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+  .src { margin-top: 28px; color: #8c777b; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" width="52" height="52"><path fill="#ff5c6c" d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z"/></svg>
+    </div>
+    <h1>MRX заблокировал опасный сайт</h1>
+    <p class="reason" id="reason"></p>
+    <p class="url" id="url"></p>
+    <p class="hint">Такие сайты крадут пароли, данные банковских карт или заражают компьютер.
+      Не вводите на нём личные данные и ничего не скачивайте.</p>
+    <div class="actions">
+      <button class="safe" id="back">← Уйти в безопасное место</button>
+      <button class="risk" id="go">Я понимаю риск, открыть</button>
+    </div>
+    <div class="src">Защита MRX: списки uBlock Origin «Badware risks», URLhaus, Phishing Filter</div>
+  </div>
+<script>
+  let info = { url: '', reason: '' };
+  try { info = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+  document.getElementById('reason').textContent = info.reason || 'Сайт в списке опасных';
+  document.getElementById('url').textContent = info.url;
+  document.getElementById('back').onclick = () => console.log('NOVA_GO_BACK');
+  // Nova перехватывает это сообщение и разрешает сайт до перезапуска браузера
+  document.getElementById('go').onclick = () => console.log('NOVA_ALLOW_DANGER ' + info.url);
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+const {app,BrowserWindow}=require('electron');const fs=require('fs'),path=require('path'),os=require('os'),http=require('http');
+const dir=process.env.ELECTRON_BROWSER_TEST_DATA||fs.mkdtempSync(path.join(os.tmpdir(),'electron-ui-'));
+process.env.ELECTRON_BROWSER_TEST_DATA=dir;
+const output=process.env.BROWSER_TEST_OUTPUT||path.join(dir,'results');fs.mkdirSync(output,{recursive:true});
+const errors=[];
+app.on('web-contents-created',(_e,wc)=>{wc.on('console-message',(_e,level,message)=>{if(level>=3)errors.push(message);});wc.on('preload-error',(_e,p,error)=>errors.push(p+': '+error));});
+app.setName('MRX');
+const started=Date.now();require('../src/main');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ await app.whenReady();let win;for(let i=0;i<300;i++){win=BrowserWindow.getAllWindows()[0];if(win&&!win.webContents.isLoadingMainFrame()&&await win.webContents.executeJavaScript('!!window.nova && !!state.data').catch(()=>false))break;await sleep(100);}
+ if(!win)throw Error('No window');
+ const evaluate=code=>win.webContents.executeJavaScript(code,true);
+ const assert=(x,label)=>{if(!x)throw Error(label);};
+ const result={readyMs:Date.now()-started,platform:process.platform,electron:process.versions.electron,checks:[]};
+ assert(await evaluate("typeof nova.getData==='function' && document.querySelectorAll('button svg').length>20"),'sandbox preload/vector controls');result.checks.push('sandbox preload and SVG controls');
+ await evaluate("nova.setData({history:[{title:'Test page',url:'https://example.test',time:Date.now()}]}).then(()=>openPanel('history'))");
+ assert(await evaluate("document.querySelector('.history-day').textContent==='Сегодня'"),'history group');result.checks.push('history grouping');
+ await evaluate("document.querySelector('#panel-list li:not(.history-day) .del svg path').dispatchEvent(new MouseEvent('click',{bubbles:true}))");await sleep(200);
+ assert(await evaluate('state.data.history.length===0'),'nested SVG delete handler');result.checks.push('SVG button delete target');
+ const web=win.webContents;web.send('download',{id:'test',name:'Документ для проверки.pdf',state:'progress',pct:47,total:10485760,received:4928307});await sleep(300);
+ assert(await evaluate("document.getElementById('download-status').textContent==='Скачивание' && document.getElementById('download-fill').style.transform.includes('0.47')"),'download progress');
+ fs.writeFileSync(path.join(output,'Desktop-download-progress.png'),(await win.capturePage()).toPNG());
+ web.send('download',{id:'test',name:'Документ для проверки.pdf',state:'completed',pct:100,total:10485760,received:10485760,path:'/tmp/test.pdf'});await sleep(350);
+ assert(await evaluate("!document.getElementById('download-open').hidden && document.getElementById('download-status').textContent==='Файл готов'"),'download completion');
+ assert(await evaluate("!/[\\u{1f300}-\\u{1faff}\\u2705]/u.test(document.body.innerText)"),'emoji-free UI');result.checks.push('animated download progress/completion and no emoji');
+ fs.writeFileSync(path.join(output,'Desktop-download-ready.png'),(await win.capturePage()).toPNG());
+ await evaluate("applyTheme('red')").catch(()=>{});await sleep(150);fs.writeFileSync(path.join(output,'MRX-red-black.png'),(await win.capturePage()).toPNG());
+ assert(await evaluate("document.documentElement.dataset.theme==='red' && getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()==='#ff545e'"),'red-black theme');result.checks.push('MRX red-black theme');
+ // Real download from a local HTTP server, including the browser's event integration.
+ const server=http.createServer((_req,res)=>{res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="browser-test.txt"'});res.end('Browser download verification');});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const ses=web.session;ses.once('will-download',(_event,item)=>item.setSavePath(path.join(dir,'browser-test.txt')));
+ web.downloadURL(`http://127.0.0.1:${server.address().port}/file`);
+ for(let i=0;i<100&&!fs.existsSync(path.join(dir,'browser-test.txt'));i++)await sleep(100);await sleep(300);
+ assert(fs.readFileSync(path.join(dir,'browser-test.txt'),'utf8')==='Browser download verification','actual download bytes');
+ assert(await evaluate("document.getElementById('download-name').textContent==='browser-test.txt' && currentDownload.state==='completed'"),'actual download UI');result.checks.push('real local download and completion event');server.close();
+ await evaluate('openDownloads()');await sleep(300);
+ assert(await evaluate("!document.getElementById('downloads-panel').classList.contains('hidden') && document.getElementById('downloads-list').innerText.includes('browser-test.txt') && document.getElementById('side-downloads').getBoundingClientRect().left<72"),'permanent download sidebar');result.checks.push('permanent sidebar with real downloaded files');
+ fs.writeFileSync(path.join(output,'MRX-downloads-sidebar.png'),(await win.capturePage()).toPNG());
+ const form=await evaluate("(async()=>{const pending=browserForm({title:'Проверка формы',fields:[{name:'url',label:'Адрес',required:true}]});document.querySelector('.mrx-dialog input').value='https://test.example';document.querySelector('.mrx-dialog form').requestSubmit();return await pending;})()");assert(form.url==='https://test.example','native replacement for unsupported prompt');result.checks.push('accessible input dialog');
+ app.getAppMetrics();await sleep(8000);result.metrics=app.getAppMetrics();result.errors=errors;assert(!errors.length,errors.join('\n'));
+ fs.writeFileSync(path.join(output,'desktop-ui-test.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ win.close();
+})().catch(error=>{console.error(error);fs.writeFileSync(path.join(output,'desktop-ui-error.txt'),String(error.stack));app.exit(1);});

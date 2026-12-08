@@ -1,0 +1,15 @@
+node_modules/
+dist/
+bin/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+**/.DS_Store
+**/*.jks
+**/*.keystore
+**/*private*.pem
+**/*password*.txt
+**/*.apk
+**/*.dmg
+**/*.exe

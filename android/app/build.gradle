@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'app.electron.browser'
+ compileSdk 36
+ defaultConfig { applicationId 'app.electron.browser.android'; minSdk 26; targetSdk 36; versionCode 150; versionName '1.5.0'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'; ndk { abiFilters(*((project.findProperty('targetAbi') ?: 'arm64-v8a,x86_64').split(','))) } }
+ compileOptions { coreLibraryDesugaringEnabled true; sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ packaging { jniLibs { useLegacyPackaging = true } }
+ buildTypes { release { minifyEnabled false } }
+ testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+ implementation 'com.google.android.material:material:1.14.0'
+ implementation 'androidx.appcompat:appcompat:1.7.1'
+ implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
+ androidTestImplementation 'androidx.test:runner:1.6.2'
+ androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+ coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+ implementation 'androidx.webkit:webkit:1.14.0'
+ implementation 'org.jsoup:jsoup:1.21.2'
+ implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
+ implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.json:json:20250517'
+}

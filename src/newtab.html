@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Новая вкладка</title>
+<style>
+  /* Светлая тема — по умолчанию */
+  :root {
+    --nt-text: #1f2330; --nt-muted: #5f6572;
+    --nt-bg1: #f5f7fc; --nt-bg2: #e9edf7;
+    --nt-tile: #ffffff; --nt-tile-line: rgba(20,25,50,.08); --nt-tile-hover: #ffffff;
+    --nt-field: #ffffff; --nt-field-line: rgba(20,25,50,.12);
+    --nt-ic: #f1f3f8;
+    --accent: #6d5cff; --accent2: #2ba8dd;
+    --nt-shadow: 0 6px 24px rgba(30,35,80,.10);
+    --glow: 0;
+  }
+  :root[data-theme="dark"] {
+    --nt-text: #e8eaf0; --nt-muted: #a3a8b8;
+    --nt-bg1: #0b0d13; --nt-bg2: #0b0d13;
+    --nt-tile: rgba(255,255,255,.04); --nt-tile-line: transparent; --nt-tile-hover: rgba(255,255,255,.08);
+    --nt-field: rgba(23,26,35,.75); --nt-field-line: rgba(255,255,255,.08);
+    --nt-ic: rgba(255,255,255,.08);
+    --accent: #7c6cff; --accent2: #4fd1ff;
+    --nt-shadow: none;
+    --glow: 1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--nt-text); overflow: hidden;
+    background: linear-gradient(160deg, var(--nt-bg1), var(--nt-bg2));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; opacity: var(--glow); transition: opacity .3s; }
+  .glow { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%;  opacity: .35;  }
+  .g1 { background:radial-gradient(circle,var(--accent),transparent 65%); top: -30vmax; left: -15vmax; }
+  .g2 { background:radial-gradient(circle,var(--accent2),transparent 65%); bottom: -40vmax; right: -20vmax; animation-delay: -8s; opacity: .22; }
+  @keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.1); } }
+  .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%;  }
+  @keyframes twinkle { 50% { opacity: .15; } }
+
+  .clock { font-size: 72px; font-weight: 200; letter-spacing: 2px; margin: 0; }
+  .date { color: var(--nt-muted); margin: 4px 0 28px; }
+  h1 {
+    font-size: 48px; font-weight: 800; margin: 0 0 22px; letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .emblem { width: 92px; height: 92px; margin: 0 0 6px; filter: drop-shadow(0 8px 24px rgba(40,120,255,.35)); }
+  form { width: min(640px, 88vw); position: relative; }
+  input {
+    width: 100%; padding: 16px 22px 16px 52px; font-size: 16px; color: var(--nt-text);
+    background: var(--nt-field); border: 1px solid var(--nt-field-line); border-radius: 28px;
+    outline: none; box-shadow: var(--nt-shadow); transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(124,108,255,.18); }
+  .lens { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); opacity: .55; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; width: min(760px, 92vw); margin-top: 38px; }
+  .tile {
+    position: relative; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px;
+    border-radius: 14px; color: var(--nt-text); text-decoration: none; font-size: 12px;
+    transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .tile:hover { background: var(--nt-tile-hover); transform: translateY(-2px); box-shadow: var(--nt-shadow); }
+  .tile .ic {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+    background: var(--nt-tile); border: 1px solid var(--nt-tile-line); font-weight: 600; font-size: 18px;
+    box-shadow: var(--nt-shadow);
+  }
+  .tile img { width: 26px; height: 26px; }
+  .tile span { max-width: 88px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tile .rm { position: absolute; top: 4px; right: 8px; opacity: 0; color: var(--nt-muted); font-size: 15px; line-height: 1; cursor: pointer; }
+  .tile:hover .rm { opacity: .7; }
+  .tile .rm:hover { opacity: 1; color: var(--nt-text); }
+  .tile.add .ic { border: 1px dashed var(--nt-field-line); background: transparent; font-weight: 300; }
+:root[data-theme="red"]{--nt-text:#fceef0;--nt-muted:#c9b3b7;--nt-bg1:#100c0e;--nt-bg2:#160e12;--nt-tile:#211719;--nt-tile-line:#42232a;--nt-tile-hover:#3a2026;--nt-field:#211719;--nt-field-line:#42232a;--nt-ic:#3a2026;--accent:#ff545e;--accent2:#ff8991;--nt-shadow:none;--glow:0}
+  .emblem{filter:none}.tile img{opacity:.7}input:focus{box-shadow:none}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="dialog.css"/><script src="dialog.js" defer></script>
+</head>
+<body>
+  <div class="sky"><div class="glow g1"></div><div class="glow g2"></div></div>
+  <p class="clock" id="clock">--:--</p>
+  <p class="date" id="date"></p>
+  <img class="emblem" src="logo.png" alt="" />
+  <h1>MRX</h1>
+  <form id="f">
+    <span class="lens"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M10 2a8 8 0 1 0 5.3 14l5 5 1.4-1.4-5-5A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></span>
+    <input id="q" placeholder="Поиск в интернете или адрес сайта" autocomplete="off" autofocus />
+  </form>
+  <div class="tiles" id="tiles"></div>
+
+<script>
+  const ENGINES = {
+    google: 'https://www.google.com/search?q=',
+    yandex: 'https://yandex.ru/search/?text=',
+    duckduckgo: 'https://duckduckgo.com/?q=',
+    bing: 'https://www.bing.com/search?q='
+  };
+  let cfg = { bookmarks: [], engine: 'google', theme: 'light' };
+  try { cfg = Object.assign(cfg, JSON.parse(decodeURIComponent(location.hash.slice(1)))); } catch (e) {}
+  // тему применяем сразу, до первой отрисовки
+  function applyTheme(theme) {
+    const dark = theme === 'dark' || theme === 'red';
+    document.documentElement.dataset.theme = ['light','dark','red'].includes(theme)?theme:'red';
+    const sky = document.querySelector('.sky');
+    const hasStars = sky.querySelector('.star');
+
+  }
+  applyTheme(cfg.theme);
+
+  function tick() {
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const ds = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('date').textContent = ds[0].toUpperCase() + ds.slice(1);
+  }
+  let clockTimer;function scheduleClock(){clearTimeout(clockTimer);if(document.hidden)return;tick();clockTimer=setTimeout(scheduleClock,60000-Date.now()%60000);}document.addEventListener('visibilitychange',scheduleClock);scheduleClock();
+
+  document.getElementById('f').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = document.getElementById('q').value.trim();
+    if (!t) return;
+    let url;
+    if (/^(https?|file):/i.test(t)) url = t;
+    else if (/^[^\s]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(t)) url = 'https://' + t;
+    else url = (ENGINES[cfg.engine] || ENGINES.google) + encodeURIComponent(t);
+    location.href = url;
+  });
+
+  const tilesEl = document.getElementById('tiles');
+  const api = window.novaTab || null;
+  function faviconUrl(host) { return 'icons/public.svg'; }
+  function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+
+  function makeTile(item, { removable } = {}) {
+    const host = hostOf(item.url);
+    const a = document.createElement('a');
+    a.className = 'tile'; a.href = item.url; a.title = item.url;
+    const ic = document.createElement('div'); ic.className = 'ic';
+    const img = document.createElement('img');
+    img.src = faviconUrl(host);
+    img.onerror = () => { ic.textContent = ((item.title || host || '?')[0] || '?').toUpperCase(); };
+    ic.appendChild(img);
+    const label = document.createElement('span'); label.textContent = item.title || host;
+    a.append(ic, label);
+    if (removable) {
+      const rm = document.createElement('span'); rm.className = 'rm'; rm.textContent = '×';
+      rm.title = 'Убрать с табло';
+      rm.onclick = (e) => { e.preventDefault(); e.stopPropagation(); dial = dial.filter((x) => x.url !== item.url); persist(); render(); };
+      a.appendChild(rm);
+    }
+    return a;
+  }
+
+  let dial = [];
+  function persist() { if (api) api.saveDial(dial); }
+  function render() {
+    tilesEl.innerHTML = '';
+    dial.forEach((item) => tilesEl.appendChild(makeTile(item, { removable: true })));
+    const add = document.createElement('a');
+    add.className = 'tile add'; add.href = '#';
+    add.innerHTML = '<div class="ic">＋</div><span>Добавить</span>';
+    add.onclick = async (e) => {
+      e.preventDefault();
+      const result=await browserForm({title:'Добавить сайт',fields:[{name:'url',label:'Адрес сайта',placeholder:'https://example.com',required:true},{name:'title',label:'Название',placeholder:'Необязательно'}]});if(!result)return;
+      let url=result.url.trim();if(!/^https?:\/\//i.test(url))url='https://'+url;
+      try{const parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))return;url=parsed.href;}catch{return;}
+      const title=result.title.trim() || hostOf(url);
+      dial.push({ title, url }); persist(); render();
+    };
+    tilesEl.appendChild(add);
+  }
+
+  (async () => {
+    if (api) {
+      const info = await api.get();
+      cfg.engine = info.engine || cfg.engine;
+      if (info.theme) applyTheme(info.theme);
+      if (Array.isArray(info.dial)) dial = info.dial;
+      else {
+        const seen = new Set();
+        for (const b of (info.bookmarks || []).concat(info.top || [])) {
+          if (b.url && !seen.has(b.url)) { seen.add(b.url); dial.push({ title: b.title, url: b.url }); }
+          if (dial.length >= 12) break;
+        }
+        persist();
+      }
+    } else {
+      dial = (cfg.bookmarks || []).map((b) => ({ title: b.title, url: b.url }));
+    }
+    render();
+  })();
+</script>
+</body>
+</html>
