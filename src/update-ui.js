@@ -34,7 +34,7 @@
   try{if(state.status==='ready')await nova.updates.install();else if(state.status==='available'||state.status==='error'&&state.version)await nova.updates.download();else await nova.updates.check();}
   finally{pending=false;render(await nova.updates.get());}
  }
- window.mrxOpenUpdates=()=>{for(const id of ['panel','vpn-panel','import-panel','pw-panel','downloads-panel'])elements(id).classList.add('hidden');elements('update-panel').classList.remove('hidden');nova.updates.get().then(render);};
+ window.mrxOpenUpdates=()=>{elements('side-downloads').classList.remove('active');for(const id of ['panel','vpn-panel','import-panel','pw-panel','downloads-panel'])elements(id).classList.add('hidden');elements('update-panel').classList.remove('hidden');nova.updates.get().then(render);};
  elements('update-close').onclick=()=>elements('update-panel').classList.add('hidden');
  elements('update-banner-details').onclick=window.mrxOpenUpdates;
  elements('update-banner-action').onclick=elements('update-primary').onclick=action;

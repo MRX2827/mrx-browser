@@ -4,7 +4,7 @@ process.env.ELECTRON_BROWSER_TEST_DATA=dir;
 const output=process.env.BROWSER_TEST_OUTPUT||path.join(dir,'results');fs.mkdirSync(output,{recursive:true});
 const errors=[];
 app.on('web-contents-created',(_e,wc)=>{wc.on('console-message',(_e,level,message)=>{if(level>=3)errors.push(message);});wc.on('preload-error',(_e,p,error)=>errors.push(p+': '+error));});
-app.setName('MRX');
+app.setName('MRX');if(process.platform==='darwin')app.setActivationPolicy('accessory');
 const started=Date.now();require('../src/main');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
